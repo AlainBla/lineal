@@ -82,8 +82,17 @@ FROM nginxinc/nginx-unprivileged:1.31-alpine@sha256:b5047b9b76845eac124358373c68
 # keines der Module (kein load_module in deploy/nginx.conf), daher werden sie entfernt; danach
 # loest `apk add --upgrade nginx` (ohne Version) den Pin und zieht die jeweils neueste nginx-
 # Patchversion derselben 1.28-Linie.
+# Cache-Bust für den apk-Patch-Layer (LIN-97): Basis-Digest UND die apk-Befehle sind gepinnt/
+# unveraendert; Docker wuerde diesen RUN sonst aus dem Layer-Cache nehmen und neue Alpine-
+# Sicherheitspatches NICHT ziehen (Prod blieb so z. B. auf libssl3/libcrypto3 3.5.9-r0 stehen,
+# obwohl r2 verfuegbar ist). Kein reproduzierbarer Patch-Stand — `apk upgrade` zieht, was zum
+# BUILD-Zeitpunkt in der Alpine-Release-Linie aktuell ist. Dieser Wert ist der manuelle Ausloeser:
+# bei jedem SBOM-Update aufs SBOM-Datum setzen, das aendert den Cache-Key des folgenden RUN und
+# erzwingt einen frischen `apk upgrade`.
+ARG APK_PATCH_LEVEL=2026-11-28
 USER root
-RUN apk --no-cache del nginx-module-geoip nginx-module-image-filter nginx-module-njs nginx-module-xslt \
+RUN echo "apk patch level: ${APK_PATCH_LEVEL}" \
+    && apk --no-cache del nginx-module-geoip nginx-module-image-filter nginx-module-njs nginx-module-xslt \
     && apk --no-cache add --upgrade nginx \
     && apk --no-cache upgrade
 USER 101
