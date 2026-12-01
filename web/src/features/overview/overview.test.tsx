@@ -88,9 +88,33 @@ describe("At-risk-Liste: Termine (LIN-98)", () => {
     const data: WorkspaceOverviewGql = {
       ...overview(true),
       atRisk: [
-        { id: "3", identifier: "ENG-3", title: "SLA only", teamKey: "ENG", dueDate: null, slaBreachesAt: "2026-12-05T00:00:00Z", reasons: ["SLA breached"] },
-        { id: "2", identifier: "ENG-2", title: "Late", teamKey: "ENG", dueDate: "2026-11-28", slaBreachesAt: null, reasons: ["overdue"] },
-        { id: "1", identifier: "ENG-1", title: "Planned", teamKey: "ENG", dueDate: "2026-12-31", slaBreachesAt: null, reasons: ["SLA at risk"] },
+        {
+          id: "3",
+          identifier: "ENG-3",
+          title: "SLA only",
+          teamKey: "ENG",
+          dueDate: null,
+          slaBreachesAt: "2026-12-05T00:00:00Z",
+          reasons: ["SLA breached"],
+        },
+        {
+          id: "2",
+          identifier: "ENG-2",
+          title: "Late",
+          teamKey: "ENG",
+          dueDate: "2026-11-28",
+          slaBreachesAt: null,
+          reasons: ["overdue"],
+        },
+        {
+          id: "1",
+          identifier: "ENG-1",
+          title: "Planned",
+          teamKey: "ENG",
+          dueDate: "2026-12-31",
+          slaBreachesAt: null,
+          reasons: ["SLA at risk"],
+        },
       ],
     };
     mockGraphql({ WorkspaceOverview: () => ({ workspaceOverview: data }) });

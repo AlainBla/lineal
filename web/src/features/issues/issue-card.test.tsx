@@ -118,7 +118,11 @@ describe("Termin-Pill (LIN-98)", () => {
     const { rerender } = render(<IssueCardBody issue={issue} lookup={lookup} />);
     expect(screen.queryByTestId("due-pill")).toBeNull();
     rerender(
-      <IssueCardBody issue={{ ...issue, dueDate: "2026-11-28" }} lookup={lookup} display={["id"]} />,
+      <IssueCardBody
+        issue={{ ...issue, dueDate: "2026-11-28" }}
+        lookup={lookup}
+        display={["id"]}
+      />,
     );
     expect(screen.queryByTestId("due-pill")).toBeNull();
   });
