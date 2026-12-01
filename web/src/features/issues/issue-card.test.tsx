@@ -72,6 +72,62 @@ describe("Project-Chip (LIN-5)", () => {
   });
 });
 
+describe("Termin-Pill (LIN-98)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-01T12:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("zeigt auf der Karte einen überfälligen Termin rot mit Label", () => {
+    render(<IssueCardBody issue={{ ...issue, dueDate: "2026-11-28" }} lookup={lookup} />);
+    const pill = screen.getByTestId("due-pill");
+    expect(pill).toHaveAttribute("data-due-status", "overdue");
+    expect(pill).toHaveTextContent("3d overdue");
+  });
+
+  it("zeigt in der Listenzeile einen baldigen Termin", async () => {
+    await renderWithApp(
+      <IssueRow
+        issue={{ ...issue, dueDate: "2026-12-02" }}
+        ws="acme"
+        lookup={lookup}
+        focused={false}
+        onFocus={() => {}}
+      />,
+    );
+    const pill = await screen.findByTestId("due-pill");
+    expect(pill).toHaveAttribute("data-due-status", "soon");
+    expect(pill).toHaveTextContent("in 1d");
+  });
+
+  it("alarmiert nicht bei abgeschlossenem Issue mit vergangenem Termin", () => {
+    render(
+      <IssueCardBody
+        issue={{ ...issue, dueDate: "2026-11-28", stateType: "completed" }}
+        lookup={lookup}
+      />,
+    );
+    const pill = screen.getByTestId("due-pill");
+    expect(pill).toHaveAttribute("data-due-status", "settled");
+    expect(pill).toHaveTextContent("28 Nov");
+    expect(pill).not.toHaveTextContent("overdue");
+  });
+
+  it("zeigt kein Pill ohne Termin oder bei abgewählter Eigenschaft", () => {
+    const { rerender } = render(<IssueCardBody issue={issue} lookup={lookup} />);
+    expect(screen.queryByTestId("due-pill")).toBeNull();
+    rerender(
+      <IssueCardBody
+        issue={{ ...issue, dueDate: "2026-11-28" }}
+        lookup={lookup}
+        display={["id"]}
+      />,
+    );
+    expect(screen.queryByTestId("due-pill")).toBeNull();
+  });
+});
+
 describe("Blocked-Indikator (LIN-79)", () => {
   const blocked = makeIssue({
     id: "b",

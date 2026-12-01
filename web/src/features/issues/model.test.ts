@@ -12,6 +12,8 @@ import {
   nextFocus,
   previewMove,
   splitBoardColumns,
+  dueStatus,
+  dueLabel,
   type BoardColumn,
   relationInput,
   relationDeleteInput,
@@ -333,5 +335,41 @@ describe("splitBoardColumns", () => {
 
   it("ignoriert Einträge zu nicht mehr vorhandenen Status", () => {
     expect([...hiddenStateIds(cols, ["weg", "todo"])]).toEqual(["todo"]);
+  });
+});
+
+describe("dueStatus / dueLabel", () => {
+  // Fixer „Jetzt“-Zeitpunkt: 1. Dez 2026, 12:00 UTC.
+  const NOW = Date.parse("2026-12-01T12:00:00Z");
+
+  it("leitet die Dringlichkeit aus Termin + Jetzt ab (UTC-Kalendertag)", () => {
+    expect(dueStatus(null, NOW)).toBe(null);
+    expect(dueStatus(undefined, NOW)).toBe(null);
+    expect(dueStatus("", NOW)).toBe(null);
+    expect(dueStatus("2026-11-28", NOW)).toBe("overdue"); // 3 Tage vorher
+    expect(dueStatus("2026-11-30", NOW)).toBe("overdue"); // gestern
+    expect(dueStatus("2026-12-01", NOW)).toBe("today");
+    expect(dueStatus("2026-12-02", NOW)).toBe("soon"); // morgen
+    expect(dueStatus("2026-12-04", NOW)).toBe("soon"); // Grenze: +3 Tage
+    expect(dueStatus("2026-12-05", NOW)).toBe("future"); // +4 Tage
+    expect(dueStatus("2026-12-31", NOW)).toBe("future");
+  });
+
+  it("liest Date-only und volles ISO gleich (UTC-Mitternacht)", () => {
+    expect(dueStatus("2026-12-01T23:30:00Z", NOW)).toBe("today");
+    expect(dueStatus("2026-12-01", NOW)).toBe("today");
+  });
+
+  it("gibt bei ungültigem Datum null zurück", () => {
+    expect(dueStatus("kein-datum", NOW)).toBe(null);
+  });
+
+  it("formatiert sprechende Labels", () => {
+    expect(dueLabel("2026-11-28", NOW)).toBe("3d overdue");
+    expect(dueLabel("2026-11-30", NOW)).toBe("1d overdue");
+    expect(dueLabel("2026-12-01", NOW)).toBe("Today");
+    expect(dueLabel("2026-12-02", NOW)).toBe("in 1d");
+    expect(dueLabel("2026-12-04", NOW)).toBe("in 3d");
+    expect(dueLabel("2026-12-31", NOW)).toBe("31 Dec"); // geplant: kurzes Datum
   });
 });

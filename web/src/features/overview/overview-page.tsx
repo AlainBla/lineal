@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { teamPaths, workspacePaths } from "@/app/nav";
+import { DuePill } from "@/features/issues/icons";
 import { EmptyState, ErrorState, ListSkeleton } from "@/features/issues/states";
 import type { OverviewCounts, ProjectHealthSummary, TeamMetrics } from "@/gql/graphql";
 import { cn } from "@/lib/cn";
@@ -90,6 +91,8 @@ export function OverviewPage({ ws }: { ws: string }) {
   else if (q.data.teams.length === 0) body = <EmptyState title="No teams yet" />;
   else {
     const d = q.data;
+    // Reihenfolge kommt vom Server (SLA-breached zuerst, dann Termin aufsteigend) — nicht umsortieren.
+    const atRisk = d.atRisk;
     body = (
       <div className="flex flex-col gap-6 p-4">
         <section aria-label="Totals" className="rounded-lg border border-border p-3">
@@ -131,18 +134,19 @@ export function OverviewPage({ ws }: { ws: string }) {
           <h2 className="mb-2 text-xs font-medium text-muted-foreground">
             Overdue and SLA at risk
           </h2>
-          {d.atRisk.length === 0 ? (
+          {atRisk.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nothing at risk.</p>
           ) : (
             <ul className="divide-y divide-border rounded-lg border border-border">
-              {d.atRisk.map((i) => (
+              {atRisk.map((i) => (
                 <li key={i.id} className="flex items-center gap-3 px-3 py-1.5 text-sm">
                   <Link to={`/${ws}/issue/${i.identifier}` as "/"} className="hover:underline">
                     <span className="text-muted-foreground">{i.identifier}</span> {i.title}
                   </Link>
-                  <span className="ml-auto text-xs text-muted-foreground">
-                    {i.reasons.join(", ")}
-                  </span>
+                  <div className="ml-auto flex items-center gap-2">
+                    <DuePill dueDate={i.dueDate} />
+                    <span className="text-xs text-muted-foreground">{i.reasons.join(", ")}</span>
+                  </div>
                 </li>
               ))}
             </ul>

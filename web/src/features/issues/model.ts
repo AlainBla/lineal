@@ -282,6 +282,63 @@ export function relativeTime(iso: string, now: number = Date.now()): string {
   return mo < 12 ? `${mo}mo` : `${Math.floor(mo / 12)}y`;
 }
 
+const DAY_MS = 86_400_000;
+
+/** UTC-Mitternacht eines ISO-Datums in ms; Date-only („YYYY-MM-DD“) wird als UTC gelesen. NaN bei Murks. */
+function utcDay(iso: string): number {
+  const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
+  const t = d.getTime();
+  return Number.isNaN(t) ? NaN : Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+}
+
+/** Kurzes Datum „31 Dec“ (UTC), wie in der Listenansicht. */
+export function shortDay(iso: string): string {
+  return new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+}
+
+/** Dringlichkeit eines Termins. */
+export type DueStatus = "overdue" | "today" | "soon" | "future";
+
+/**
+ * Dringlichkeit eines Termins relativ zu `now` (für Tests injizierbar), nach UTC-Kalendertag.
+ * `soon` = heute+1 bis heute+3. null = kein/ungültiger Termin.
+ */
+export function dueStatus(
+  dueDate: string | null | undefined,
+  now: number = Date.now(),
+): DueStatus | null {
+  if (!dueDate) return null;
+  const due = utcDay(dueDate);
+  if (Number.isNaN(due)) return null;
+  const n = new Date(now);
+  const today = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate());
+  const days = Math.round((due - today) / DAY_MS);
+  if (days < 0) return "overdue";
+  if (days === 0) return "today";
+  if (days <= 3) return "soon";
+  return "future";
+}
+
+/**
+ * Sprechendes Label für einen Termin: „3d overdue“, „Today“, „in 2d“ bzw. kurzes Datum „31 Dec“.
+ * `now` injizierbar für Tests. Leerer String bei ungültigem Datum.
+ */
+export function dueLabel(dueDate: string, now: number = Date.now()): string {
+  const due = utcDay(dueDate);
+  if (Number.isNaN(due)) return "";
+  const n = new Date(now);
+  const today = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate());
+  const days = Math.round((due - today) / DAY_MS);
+  if (days < 0) return `${-days}d overdue`;
+  if (days === 0) return "Today";
+  if (days <= 3) return `in ${days}d`;
+  return shortDay(dueDate);
+}
+
 /** Felder, die optimistisch am Cache-Eintrag eines Issues geändert werden. */
 export type IssuePatch = Partial<
   Pick<
