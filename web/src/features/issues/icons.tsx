@@ -1,8 +1,8 @@
-import { Inbox } from "lucide-react";
+import { Calendar, Clock, Inbox, TriangleAlert } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 
-import { asStateType } from "./model";
+import { asStateType, dueLabel, dueStatus, shortDay, type DueStatus } from "./model";
 
 interface StatusIconProps {
   /** Statuskategorie (`started`, `completed` …); bestimmt die Form. */
@@ -207,6 +207,57 @@ export function LabelChip({ name, color }: { name: string; color: string }) {
     <span className="inline-flex items-center gap-1 rounded-full border border-border px-1.5 text-xs">
       <LabelDot color={color} />
       {name}
+    </span>
+  );
+}
+
+/** Farben/Icon je Dringlichkeit (LIN-98). `settled` = abgeschlossenes Issue: neutral, nie Alarm. */
+const DUE_STYLE: Record<DueStatus | "settled", { cls: string; Icon: typeof Clock }> = {
+  overdue: { cls: "bg-destructive/15 font-medium text-destructive", Icon: TriangleAlert },
+  today: { cls: "bg-warning/20 font-medium text-warning", Icon: Clock },
+  soon: { cls: "border border-warning/40 text-warning", Icon: Clock },
+  future: { cls: "bg-muted text-muted-foreground", Icon: Calendar },
+  settled: { cls: "bg-muted text-muted-foreground", Icon: Calendar },
+};
+
+const SETTLED = new Set(["completed", "canceled", "duplicate"]);
+
+/**
+ * Termin-Chip: zeigt einen hinterlegten Termin mit Dringlichkeits-Farbe und Icon (LIN-98).
+ * Ohne Termin (bzw. ungültiges Datum) rendert nichts. Bei abgeschlossenem Issue (`stateType`
+ * completed/canceled/duplicate) neutral und ohne „überfällig“ — ein erledigtes Ticket alarmiert
+ * nicht. `now` injizierbar für Tests.
+ */
+export function DuePill({
+  dueDate,
+  stateType,
+  now,
+  className,
+}: {
+  dueDate: string | null | undefined;
+  /** Statuskategorie des Issues; ohne Angabe wird als offen behandelt (z. B. Dashboard). */
+  stateType?: string;
+  now?: number;
+  className?: string;
+}) {
+  const status = dueStatus(dueDate, now);
+  if (!status || !dueDate) return null;
+  const settled = stateType != null && SETTLED.has(stateType);
+  const kind = settled ? "settled" : status;
+  const { cls, Icon } = DUE_STYLE[kind];
+  return (
+    <span
+      data-testid="due-pill"
+      data-due-status={kind}
+      title={`Due ${shortDay(dueDate)}`}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 text-xs leading-[18px] whitespace-nowrap tabular-nums",
+        cls,
+        className,
+      )}
+    >
+      <Icon className="size-3 shrink-0" aria-hidden />
+      {settled ? shortDay(dueDate) : dueLabel(dueDate, now)}
     </span>
   );
 }

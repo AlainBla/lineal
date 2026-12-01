@@ -8,7 +8,7 @@ import type { Issue } from "@/gql/graphql";
 import { DEFAULT_PROPERTIES, type DisplayProperty } from "@/features/views/display-options";
 
 import { issueMenuHandlers } from "./context-menu-store";
-import { Avatar, BlockedIcon, LabelDot, PriorityIcon, StatusIcon } from "./icons";
+import { Avatar, BlockedIcon, DuePill, LabelDot, PriorityIcon, StatusIcon } from "./icons";
 import type { IssueLookup } from "./issue-lookup";
 import {
   blockedLabel,
@@ -17,6 +17,7 @@ import {
   issuePath,
   priorityLabel,
   relativeTime,
+  shortDay,
 } from "./model";
 import type { Selection } from "./selection";
 
@@ -35,13 +36,6 @@ interface RowProps {
   /** Hinweis rechts neben dem Titel, z. B. „added“ am Meilenstein. */
   badge?: ReactNode;
 }
-
-const shortDay = (iso: string) =>
-  new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
 
 /** Checkbox am Zeilenanfang: erscheint beim Überfahren, bei Fokus oder sobald etwas gewählt ist. */
 export function SelectBox({ issue, selection }: { issue: Issue; selection: Selection }) {
@@ -209,11 +203,7 @@ export function IssueRow({
           {relativeTime(issue.stateEnteredAt)}
         </span>
       )}
-      {show("dueDate") && issue.dueDate && (
-        <span className="text-xs text-muted-foreground" title="Due date">
-          {shortDay(issue.dueDate)}
-        </span>
-      )}
+      {show("dueDate") && <DuePill dueDate={issue.dueDate} stateType={issue.stateType} />}
       {show("milestone") && (show("project") ? milestone : project) && (
         <span className="hidden max-w-32 truncate text-xs text-muted-foreground lg:inline">
           {/* Mit Project-Chip steht der Projektname dort schon; sonst wie bisher „Projekt · Meilenstein“. */}
@@ -306,6 +296,9 @@ export function IssueCardBody({
         </span>
       </div>
       <div className="flex h-5 flex-nowrap items-center gap-1 overflow-hidden">
+        {display.includes("dueDate") && (
+          <DuePill dueDate={issue.dueDate} stateType={issue.stateType} />
+        )}
         {display.includes("project") && (
           <ProjectChip issue={issue} lookup={lookup} className="max-w-[45%]" />
         )}

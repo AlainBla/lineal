@@ -78,6 +78,38 @@ describe("OverviewPage rollup", () => {
   });
 });
 
+describe("At-risk-Liste: Termine (LIN-98)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("behält die Server-Reihenfolge und zeigt je Termin den Pill", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-01T12:00:00Z"));
+    // Reihenfolge wie vom Server geliefert (SLA-breached zuerst, dann Termin aufsteigend).
+    const data: WorkspaceOverviewGql = {
+      ...overview(true),
+      atRisk: [
+        { id: "3", identifier: "ENG-3", title: "SLA only", teamKey: "ENG", dueDate: null, slaBreachesAt: "2026-12-05T00:00:00Z", reasons: ["SLA breached"] },
+        { id: "2", identifier: "ENG-2", title: "Late", teamKey: "ENG", dueDate: "2026-11-28", slaBreachesAt: null, reasons: ["overdue"] },
+        { id: "1", identifier: "ENG-1", title: "Planned", teamKey: "ENG", dueDate: "2026-12-31", slaBreachesAt: null, reasons: ["SLA at risk"] },
+      ],
+    };
+    mockGraphql({ WorkspaceOverview: () => ({ workspaceOverview: data }) });
+    await renderWithApp(<OverviewPage ws="acme" />, newClient(), "/acme/overview");
+
+    const section = await screen.findByRole("region", { name: "At risk" });
+    const rows = within(section).getAllByRole("listitem");
+    // Client sortiert NICHT um — Reihenfolge bleibt wie geliefert.
+    expect(rows.map((r) => r.textContent)).toEqual([
+      expect.stringContaining("ENG-3"),
+      expect.stringContaining("ENG-2"),
+      expect.stringContaining("ENG-1"),
+    ]);
+    // SLA-only (kein Termin) hat keinen Pill, der überfällige Termin einen roten.
+    expect(within(rows[0]!).queryByTestId("due-pill")).toBeNull();
+    expect(within(rows[1]!).getByTestId("due-pill")).toHaveAttribute("data-due-status", "overdue");
+  });
+});
+
 describe("orderTeams", () => {
   it("nests sub-teams below their parent", () => {
     const out = orderTeams([
