@@ -54,7 +54,10 @@ services:
     cap_drop: ["ALL"]
     cap_add: ["CHOWN", "SETUID", "SETGID", "FOWNER", "DAC_OVERRIDE"]
     pids_limit: 2048
-    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+    # LIN-99: offizielles postgres:16 (Digest-Pin im Dockerfile, Stage `app-db`) plus
+    # Debian-Sicherheitspatches; PostgreSQL-Version bleibt die des Basis-Images.
+    build: { context: ., target: app-db }
+    image: lineal-app-db:latest
     # Ohne Passwort klar scheitern (Compose-Interpolation `:?` würde auch `docker compose up`
     # ohne Profil blockieren).
     entrypoint:

@@ -66,6 +66,27 @@ ENTRYPOINT ["lineal"]
 CMD ["serve"]
 
 # ---------------------------------------------------------------------------------------------
+# Laufzeit App-DB (LIN-99): offizielles postgres:16 (Debian trixie), per Index-Digest gepinnt
+# (Dependabot-docker bumpt ihn), plus Debian-Sicherheitspatches. Hintergrund: Der offizielle
+# Digest wird nicht sofort neu gebaut, wenn trixie-security Fixes bringt (07.12.2026: OpenSSL
+# 3.5.9 im Image, 3.5.10 in trixie-security). `apt-get upgrade` zieht die Patches derselben
+# Debian-Release-Linie nach; Konfiguration, Entrypoint, uid/gid und PGDATA bleiben die des
+# Basis-Images.
+# PostgreSQL selbst wird per `apt-mark hold` festgehalten: Das Basis-Image hat das pgdg-Repo, ein
+# späterer Cache-Bust würde sonst unbemerkt eine neue PG-16-Unterversion einspielen. Ein
+# PG-Update läuft bewusst über einen neuen Basis-Digest.
+# APT_PATCH_LEVEL ist der Cache-Bust wie APK_PATCH_LEVEL im web-Stage (LIN-97): bei jedem
+# SBOM-Update aufs SBOM-Datum setzen, sonst nimmt Docker den RUN aus dem Layer-Cache.
+FROM postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a AS app-db
+ARG APT_PATCH_LEVEL=2026-12-07
+RUN echo "apt patch level: ${APT_PATCH_LEVEL}" \
+    && apt-mark hold $(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' 'postgresql*' 'libpq*' \
+         | awk '$1 == "ii" { print $2 }') \
+    && apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get -y -o Dpkg::Options::=--force-confold upgrade \
+    && rm -rf /var/lib/apt/lists/*
+
+# ---------------------------------------------------------------------------------------------
 # Laufzeit Web: nginx (unprivilegiert, Port 8080) liefert die SPA aus und leitet API-Pfade weiter.
 # S-10/LIN-35: nginx auf die stabile 1.28-Linie (1.27 war abgekündigt), per Index-Digest gepinnt.
 FROM nginxinc/nginx-unprivileged:1.31-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e AS web
@@ -89,7 +110,7 @@ FROM nginxinc/nginx-unprivileged:1.31-alpine@sha256:b5047b9b76845eac124358373c68
 # BUILD-Zeitpunkt in der Alpine-Release-Linie aktuell ist. Dieser Wert ist der manuelle Ausloeser:
 # bei jedem SBOM-Update aufs SBOM-Datum setzen, das aendert den Cache-Key des folgenden RUN und
 # erzwingt einen frischen `apk upgrade`.
-ARG APK_PATCH_LEVEL=2026-11-28
+ARG APK_PATCH_LEVEL=2026-12-07
 USER root
 RUN echo "apk patch level: ${APK_PATCH_LEVEL}" \
     && apk --no-cache del nginx-module-geoip nginx-module-image-filter nginx-module-njs nginx-module-xslt \
