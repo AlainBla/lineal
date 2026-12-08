@@ -46,7 +46,13 @@ RUN npm run build
 # S-10/LIN-35: Runtime-Basis per Digest gepinnt (Reproduzierbarkeit; Dependabot-docker bumpt den
 # Digest per PR). Index-Digest (Multi-Arch), nicht der Plattform-Digest.
 FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc AS server
-RUN apt-get update \
+# LIN-99: Debian-Sicherheitspatches einspielen. Der gepinnte Basis-Digest hinkt bookworm-security
+# hinterher (08.12.2026: zlib1g, libpam* offen). APT_PATCH_LEVEL ist der Cache-Bust wie im
+# app-db- und web-Stage: bei jedem SBOM-Update aufs SBOM-Datum setzen.
+ARG APT_PATCH_LEVEL=2026-12-08
+RUN echo "apt patch level: ${APT_PATCH_LEVEL}" \
+    && apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get -y -o Dpkg::Options::=--force-confold upgrade \
     && apt-get install -y --no-install-recommends ca-certificates tzdata \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --home-dir /data --shell /usr/sbin/nologin lineal \
