@@ -56,7 +56,11 @@ services:
     pids_limit: 2048
     # LIN-99: offizielles postgres:16 (Digest-Pin im Dockerfile, Stage `app-db`) plus
     # Debian-Sicherheitspatches; PostgreSQL-Version bleibt die des Basis-Images.
-    build: { context: ., target: app-db }
+    # LIN-101: provenance: false – Prod nutzt den containerd-Image-Store; dort bekäme jedes Image
+    # bei jedem Build (auch voll gecacht) eine neue ID durch die Provenance-Attestation. :latest
+    # wandert dann weg, Compose erstellt den Container nicht neu (gleicher Inhalt) und er läuft
+    # auf einer gelöschten Image-ID (SBOM-Alarm "gelöschtes Image").
+    build: { context: ., target: app-db, provenance: false }
     image: lineal-app-db:latest
     # Ohne Passwort klar scheitern (Compose-Interpolation `:?` würde auch `docker compose up`
     # ohne Profil blockieren).
@@ -82,7 +86,7 @@ services:
     <<: *hardening
     profiles: [app]
     logging: *logging
-    build: &server-build { context: ., target: server }
+    build: &server-build { context: ., target: server, provenance: false }
     image: lineal-server:latest
     command: ["migrate"]
     environment: &server-env
@@ -189,6 +193,7 @@ services:
     build:
       context: .
       target: web
+      provenance: false  # LIN-101, siehe app-db
       args:
         LINEAL_FILES_HOST: ${LINEAL_FILES_HOST:-}
         LINEAL_FILES_BASE_URL: ${LINEAL_FILES_BASE_URL:-}
