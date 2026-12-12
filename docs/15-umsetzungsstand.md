@@ -137,7 +137,7 @@ Das Passwort wird nie als Argument übergeben. Bevorzugt ist die interaktive Abf
 
 ### 3.2b Docker
 
-`Dockerfile` (mehrstufig) baut zwei Images: `--target server` (Binary `lineal` auf `debian:bookworm-slim`, User `lineal` UID 10001, Daten unter `/data`, Default `serve` auf `0.0.0.0:8080`, Healthcheck `/healthz`) und `--target web` (`nginx-unprivileged` mit dem Vite-Build; leitet `/graphql`, `/auth/*`, `/oauth/*`, `/mcp`, `/sync` (WebSocket), `/uploads/*`, `/files/*`, `/invite/accept`, `/.well-known/*` an den Server weiter, alles andere auf `index.html`). nginx setzt `X-Forwarded-For` neu (nicht angehängt) und ein Edge-Rate-Limit je IP (Login/Einladung/OAuth-Token 10/min, übrige API 50/s mit Burst) vor das In-Process-Limit.
+`Dockerfile` (mehrstufig) baut zwei Images: `--target server` (Binary `lineal` auf `debian:trixie-slim`, User `lineal` UID 10001, Daten unter `/data`, Default `serve` auf `0.0.0.0:8080`, Healthcheck `/healthz`) und `--target web` (`nginx-unprivileged` mit dem Vite-Build; leitet `/graphql`, `/auth/*`, `/oauth/*`, `/mcp`, `/sync` (WebSocket), `/uploads/*`, `/files/*`, `/invite/accept`, `/.well-known/*` an den Server weiter, alles andere auf `index.html`). nginx setzt `X-Forwarded-For` neu (nicht angehängt) und ein Edge-Rate-Limit je IP (Login/Einladung/OAuth-Token 10/min, übrige API 50/s mit Burst) vor das In-Process-Limit.
 
 `docker-compose.yml` hat das Profil `app`; ohne Profil startet weiter nur PostgreSQL (Entwicklung, `check.sh`).
 

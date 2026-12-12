@@ -14,7 +14,8 @@ ARG NODE_VERSION=22
 # ---------------------------------------------------------------------------------------------
 # Rust: Release-Build des Binaries. rust-toolchain.toml wird bewusst nicht kopiert (das Image
 # bringt stable mit; rustfmt/clippy werden für den Build nicht gebraucht).
-FROM rust:${RUST_VERSION}-bookworm AS rust-build
+# LIN-101: trixie wie das Runtime-Image (glibc des Builds darf nicht neuer sein als zur Laufzeit).
+FROM rust:${RUST_VERSION}-trixie AS rust-build
 WORKDIR /src
 # LIN-65 N12: Das Prod-Binary wird ohne das Default-Feature `seed` (und damit ohne lineal-testkit)
 # gebaut. `lineal seed --allow-insecure-demo-users` legt sonst Demo-Nutzer mit bekanntem Passwort
@@ -45,11 +46,13 @@ RUN npm run build
 # Laufzeit Server: schlankes Debian, kein Root, Daten unter /data.
 # S-10/LIN-35: Runtime-Basis per Digest gepinnt (Reproduzierbarkeit; Dependabot-docker bumpt den
 # Digest per PR). Index-Digest (Multi-Arch), nicht der Plattform-Digest.
-FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc AS server
-# LIN-99: Debian-Sicherheitspatches einspielen. Der gepinnte Basis-Digest hinkt bookworm-security
-# hinterher (08.12.2026: zlib1g, libpam* offen). APT_PATCH_LEVEL ist der Cache-Bust wie im
+# LIN-101: trixie statt bookworm. bookworm bekommt für OpenSSL 3.0 und einige glibc-CVEs keine
+# Fixes mehr (SBOM 11.12.2026); trixie ist auch die Basis von postgres:16 (app-db).
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS server
+# LIN-99: Debian-Sicherheitspatches einspielen. Der gepinnte Basis-Digest hinkt debian-security
+# hinterher (bookworm 08.12.2026: zlib1g, libpam* offen). APT_PATCH_LEVEL ist der Cache-Bust wie im
 # app-db- und web-Stage: bei jedem SBOM-Update aufs SBOM-Datum setzen.
-ARG APT_PATCH_LEVEL=2026-12-08
+ARG APT_PATCH_LEVEL=2026-12-11
 RUN echo "apt patch level: ${APT_PATCH_LEVEL}" \
     && apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get -y -o Dpkg::Options::=--force-confold upgrade \
