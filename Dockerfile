@@ -86,7 +86,7 @@ CMD ["serve"]
 # PG-Update läuft bewusst über einen neuen Basis-Digest.
 # APT_PATCH_LEVEL ist der Cache-Bust wie APK_PATCH_LEVEL im web-Stage (LIN-97): bei jedem
 # SBOM-Update aufs SBOM-Datum setzen, sonst nimmt Docker den RUN aus dem Layer-Cache.
-FROM postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a AS app-db
+FROM postgres:19@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e AS app-db
 ARG APT_PATCH_LEVEL=2026-12-07
 RUN echo "apt patch level: ${APT_PATCH_LEVEL}" \
     && apt-mark hold $(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' 'postgresql*' 'libpq*' \
