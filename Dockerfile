@@ -52,7 +52,7 @@ FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af6
 # LIN-99: Debian-Sicherheitspatches einspielen. Der gepinnte Basis-Digest hinkt debian-security
 # hinterher (bookworm 08.12.2026: zlib1g, libpam* offen). APT_PATCH_LEVEL ist der Cache-Bust wie im
 # app-db- und web-Stage: bei jedem SBOM-Update aufs SBOM-Datum setzen.
-ARG APT_PATCH_LEVEL=2026-12-11
+ARG APT_PATCH_LEVEL=2026-12-17
 RUN echo "apt patch level: ${APT_PATCH_LEVEL}" \
     && apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get -y -o Dpkg::Options::=--force-confold upgrade \
@@ -86,8 +86,22 @@ CMD ["serve"]
 # PG-Update läuft bewusst über einen neuen Basis-Digest.
 # APT_PATCH_LEVEL ist der Cache-Bust wie APK_PATCH_LEVEL im web-Stage (LIN-97): bei jedem
 # SBOM-Update aufs SBOM-Datum setzen, sonst nimmt Docker den RUN aus dem Layer-Cache.
+# LIN-102: gosu (Rechte-Abgabe im Entrypoint) wird mit aktuellem Go neu gebaut. Das gosu im
+# Basis-Image ist mit go1.24.6 gebaut; jede neue Go-stdlib-CVE landete sonst als Ausnahme in der
+# SBOM. Bei neuen Go-stdlib-Befunden den golang-Digest heben (Dependabot-docker).
+FROM golang:1.27-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c AS gosu-build
+# Tag 1.20 (kein Go-Semver-Tag, daher git statt `go install`); Commit gepinnt, Abgleich im RUN.
+ARG GOSU_VERSION=1.20
+ARG GOSU_COMMIT=29b939aa5bd4dc588af765b8248f6e39150d2565
+RUN git clone --quiet --depth 1 --branch ${GOSU_VERSION} https://github.com/tianon/gosu /src/gosu \
+    && cd /src/gosu \
+    && test "$(git rev-parse HEAD)" = "${GOSU_COMMIT}" \
+    && CGO_ENABLED=0 go build -trimpath -ldflags='-d -w' -o /out/gosu . \
+    && /out/gosu --version
+
 FROM postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a AS app-db
-ARG APT_PATCH_LEVEL=2026-12-07
+COPY --from=gosu-build /out/gosu /usr/local/bin/gosu
+ARG APT_PATCH_LEVEL=2026-12-17
 RUN echo "apt patch level: ${APT_PATCH_LEVEL}" \
     && apt-mark hold $(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' 'postgresql*' 'libpq*' \
          | awk '$1 == "ii" { print $2 }') \
