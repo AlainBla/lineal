@@ -133,7 +133,7 @@ FROM nginxinc/nginx-unprivileged:1.31-alpine@sha256:b5047b9b76845eac124358373c68
 # BUILD-Zeitpunkt in der Alpine-Release-Linie aktuell ist. Dieser Wert ist der manuelle Ausloeser:
 # bei jedem SBOM-Update aufs SBOM-Datum setzen, das aendert den Cache-Key des folgenden RUN und
 # erzwingt einen frischen `apk upgrade`.
-ARG APK_PATCH_LEVEL=2026-12-07
+ARG APK_PATCH_LEVEL=2026-12-20
 USER root
 RUN echo "apk patch level: ${APK_PATCH_LEVEL}" \
     && apk --no-cache del nginx-module-geoip nginx-module-image-filter nginx-module-njs nginx-module-xslt \
