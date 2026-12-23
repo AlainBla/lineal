@@ -99,7 +99,7 @@ RUN git clone --quiet --depth 1 --branch ${GOSU_VERSION} https://github.com/tian
     && CGO_ENABLED=0 go build -trimpath -ldflags='-d -w' -o /out/gosu . \
     && /out/gosu --version
 
-FROM postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a AS app-db
+FROM postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579 AS app-db
 COPY --from=gosu-build /out/gosu /usr/local/bin/gosu
 ARG APT_PATCH_LEVEL=2026-12-17
 RUN echo "apt patch level: ${APT_PATCH_LEVEL}" \
