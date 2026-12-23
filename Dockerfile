@@ -48,7 +48,7 @@ RUN npm run build
 # Digest per PR). Index-Digest (Multi-Arch), nicht der Plattform-Digest.
 # LIN-101: trixie statt bookworm. bookworm bekommt für OpenSSL 3.0 und einige glibc-CVEs keine
 # Fixes mehr (SBOM 11.12.2026); trixie ist auch die Basis von postgres:16 (app-db).
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS server
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS server
 # LIN-99: Debian-Sicherheitspatches einspielen. Der gepinnte Basis-Digest hinkt debian-security
 # hinterher (bookworm 08.12.2026: zlib1g, libpam* offen). APT_PATCH_LEVEL ist der Cache-Bust wie im
 # app-db- und web-Stage: bei jedem SBOM-Update aufs SBOM-Datum setzen.
